@@ -1,0 +1,268 @@
+{
+  "rows_used": 18,
+  "features": [
+    "city",
+    "locality",
+    "postal_code",
+    "area",
+    "bedrooms",
+    "bathrooms",
+    "floors",
+    "property_type",
+    "parking",
+    "furnishing",
+    "balconies",
+    "garden"
+  ],
+  "target": "price",
+  "models": {
+    "linear_regression": {
+      "r2": -0.31462436032544505,
+      "mae": 4151028.9211115213,
+      "rmse": 5021403.71121881,
+      "error_analysis": {
+        "under_predicted_count": 1,
+        "over_predicted_count": 3,
+        "within_10_pct": 1,
+        "within_20_pct": 1,
+        "mean_residual": 996679.7776538581
+      },
+      "top_features": [
+        {
+          "feature": "city_Mumbai",
+          "importance": 8231644.289354624
+        },
+        {
+          "feature": "city_Pune",
+          "importance": 5871359.453319404
+        },
+        {
+          "feature": "locality_Bandra West",
+          "importance": 4871241.195616131
+        },
+        {
+          "feature": "bathrooms",
+          "importance": 3871074.3410315597
+        },
+        {
+          "feature": "bedrooms",
+          "importance": 3871074.3410315565
+        },
+        {
+          "feature": "postal_code",
+          "importance": 3819743.0697062784
+        },
+        {
+          "feature": "locality_Powai",
+          "importance": 3269207.202818921
+        },
+        {
+          "feature": "area",
+          "importance": 2945281.55288463
+        },
+        {
+          "feature": "locality_Baner",
+          "importance": 2795800.6907967916
+        },
+        {
+          "feature": "locality_Kondapur",
+          "importance": 2650334.957666067
+        },
+        {
+          "feature": "furnishing_Semi-Furnished",
+          "importance": 2119486.1827664953
+        },
+        {
+          "feature": "city_Hyderabad",
+          "importance": 2053709.061810679
+        }
+      ]
+    },
+    "decision_tree": {
+      "r2": 0.41172803701772676,
+      "mae": 2453750.0,
+      "rmse": 3359026.0865316303,
+      "error_analysis": {
+        "under_predicted_count": 3,
+        "over_predicted_count": 1,
+        "within_10_pct": 2,
+        "within_20_pct": 3,
+        "mean_residual": -1903750.0
+      },
+      "top_features": [
+        {
+          "feature": "bedrooms",
+          "importance": 0.5489765559610843
+        },
+        {
+          "feature": "postal_code",
+          "importance": 0.21217661164894847
+        },
+        {
+          "feature": "city_Mumbai",
+          "importance": 0.171287227284325
+        },
+        {
+          "feature": "garden_Yes",
+          "importance": 0.04402474522122812
+        },
+        {
+          "feature": "locality_Andheri West",
+          "importance": 0.01076171827308934
+        },
+        {
+          "feature": "floors",
+          "importance": 0.010233907010310569
+        },
+        {
+          "feature": "city_Pune",
+          "importance": 0.0023436630905839004
+        },
+        {
+          "feature": "city_Chennai",
+          "importance": 9.374652362335601e-05
+        },
+        {
+          "feature": "area",
+          "importance": 6.887499694777176e-05
+        },
+        {
+          "feature": "locality_Kukatpally",
+          "importance": 3.294998985924998e-05
+        },
+        {
+          "feature": "bathrooms",
+          "importance": 0.0
+        },
+        {
+          "feature": "balconies",
+          "importance": 0.0
+        }
+      ]
+    },
+    "random_forest": {
+      "r2": -0.3645072981404245,
+      "mae": 4314466.666666668,
+      "rmse": 5115784.395215785,
+      "error_analysis": {
+        "under_predicted_count": 0,
+        "over_predicted_count": 4,
+        "within_10_pct": 1,
+        "within_20_pct": 1,
+        "mean_residual": 4314466.666666668
+      },
+      "top_features": [
+        {
+          "feature": "area",
+          "importance": 0.2428261358196558
+        },
+        {
+          "feature": "postal_code",
+          "importance": 0.13915877979867097
+        },
+        {
+          "feature": "locality_Bandra West",
+          "importance": 0.1287966348771818
+        },
+        {
+          "feature": "furnishing_Unfurnished",
+          "importance": 0.09821917896564866
+        },
+        {
+          "feature": "bedrooms",
+          "importance": 0.08348716650040444
+        },
+        {
+          "feature": "bathrooms",
+          "importance": 0.062249367227547016
+        },
+        {
+          "feature": "furnishing_Furnished",
+          "importance": 0.051029966764084146
+        },
+        {
+          "feature": "city_Mumbai",
+          "importance": 0.03767689014538553
+        },
+        {
+          "feature": "garden_Yes",
+          "importance": 0.024390627045466594
+        },
+        {
+          "feature": "property_type_Apartment",
+          "importance": 0.024254679458443975
+        },
+        {
+          "feature": "locality_Adyar",
+          "importance": 0.01897073333206036
+        },
+        {
+          "feature": "locality_Baner",
+          "importance": 0.01867430442794017
+        }
+      ]
+    },
+    "xgboost": {
+      "r2": -0.08804184971325602,
+      "mae": 3739356.75,
+      "rmse": 4568220.953226786,
+      "error_analysis": {
+        "under_predicted_count": 2,
+        "over_predicted_count": 2,
+        "within_10_pct": 0,
+        "within_20_pct": 1,
+        "mean_residual": -1225929.25
+      },
+      "top_features": [
+        {
+          "feature": "furnishing_Unfurnished",
+          "importance": 0.4728882312774658
+        },
+        {
+          "feature": "city_Mumbai",
+          "importance": 0.1995655596256256
+        },
+        {
+          "feature": "bedrooms",
+          "importance": 0.11102272570133209
+        },
+        {
+          "feature": "garden_No",
+          "importance": 0.11022552102804184
+        },
+        {
+          "feature": "area",
+          "importance": 0.031964465975761414
+        },
+        {
+          "feature": "furnishing_Furnished",
+          "importance": 0.02152153104543686
+        },
+        {
+          "feature": "postal_code",
+          "importance": 0.01903761737048626
+        },
+        {
+          "feature": "locality_Bandra West",
+          "importance": 0.008420913480222225
+        },
+        {
+          "feature": "locality_Baner",
+          "importance": 0.007595085073262453
+        },
+        {
+          "feature": "city_Chennai",
+          "importance": 0.005255597643554211
+        },
+        {
+          "feature": "city_Pune",
+          "importance": 0.00425255810841918
+        },
+        {
+          "feature": "bathrooms",
+          "importance": 0.0034204458352178335
+        }
+      ]
+    }
+  }
+}

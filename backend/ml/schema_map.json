@@ -1,0 +1,17 @@
+{
+  "target": "price",
+  "columns": {
+    "city": "city",
+    "locality": "locality",
+    "postal_code": "postal_code",
+    "area": "area",
+    "bedrooms": "bedrooms",
+    "bathrooms": "bathrooms",
+    "floors": "floors",
+    "property_type": "property_type",
+    "parking": "parking",
+    "furnishing": "furnishing",
+    "balconies": "balconies",
+    "garden": "garden"
+  }
+}

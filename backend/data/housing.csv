@@ -1,0 +1,19 @@
+city,locality,postal_code,area,bedrooms,bathrooms,floors,property_type,parking,furnishing,balconies,garden,price
+Hyderabad,Gachibowli,500032,1450,3,3,2,Apartment,Yes,Semi-Furnished,2,No,9800000
+Hyderabad,Madhapur,500081,1800,3,3,1,Apartment,Yes,Furnished,2,No,12400000
+Hyderabad,Jubilee Hills,500033,3400,4,4,3,Villa,Yes,Furnished,3,Yes,34500000
+Hyderabad,Kukatpally,500072,1100,2,2,1,Apartment,Yes,Unfurnished,1,No,6400000
+Hyderabad,Kondapur,500084,1620,3,3,2,Apartment,Yes,Semi-Furnished,2,No,10900000
+Bengaluru,Whitefield,560066,1550,3,3,2,Apartment,Yes,Semi-Furnished,2,No,11800000
+Bengaluru,Indiranagar,560038,2600,4,4,2,Independent House,Yes,Furnished,2,Yes,29500000
+Bengaluru,Yelahanka,560064,1250,2,2,1,Apartment,No,Unfurnished,1,No,7600000
+Bengaluru,HSR Layout,560102,2100,3,3,2,Villa,Yes,Semi-Furnished,3,Yes,21200000
+Chennai,Adyar,600020,2200,3,3,2,Apartment,Yes,Furnished,2,Yes,19800000
+Chennai,OMR,600097,1180,2,2,1,Apartment,Yes,Unfurnished,1,No,6900000
+Chennai,Anna Nagar,600040,2800,4,4,2,Independent House,Yes,Semi-Furnished,2,Yes,26400000
+Pune,Hinjewadi,411057,1050,2,2,1,Apartment,Yes,Unfurnished,1,No,5900000
+Pune,Baner,411045,1700,3,3,2,Apartment,Yes,Semi-Furnished,2,No,11500000
+Pune,Koregaon Park,411001,3100,4,4,3,Villa,Yes,Furnished,3,Yes,31000000
+Mumbai,Andheri West,400053,1200,2,2,1,Apartment,Yes,Furnished,1,No,24500000
+Mumbai,Powai,400076,1650,3,3,2,Apartment,Yes,Semi-Furnished,2,No,32000000
+Mumbai,Bandra West,400050,2500,4,4,2,Apartment,Yes,Furnished,2,Yes,58000000
