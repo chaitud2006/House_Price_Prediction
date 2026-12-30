@@ -11,6 +11,8 @@ from app.database import Base, SessionLocal, engine
 from app.models import User
 from app.routes import admin, auth, feedback, predict
 
+GITHUB_PAGES_ORIGIN = "https://chaitud2006.github.io"
+
 
 def _normalize_origin(origin: str) -> str:
     return origin.strip().rstrip("/")
@@ -18,26 +20,27 @@ def _normalize_origin(origin: str) -> str:
 
 def _resolve_cors_origins() -> list[str]:
     defaults = [
+        GITHUB_PAGES_ORIGIN,
         "http://localhost:5173",
         "http://127.0.0.1:5173",
     ]
     raw = CORS_ORIGINS
     if isinstance(raw, str):
-        parsed = [_normalize_origin(origin) for origin in raw.split(",") if _normalize_origin(origin)]
+        parsed = [_normalize_origin(o) for o in raw.split(",") if _normalize_origin(o)]
     elif isinstance(raw, (list, tuple, set)):
-        parsed = [_normalize_origin(str(origin)) for origin in raw if _normalize_origin(str(origin))]
+        parsed = [_normalize_origin(str(o)) for o in raw if _normalize_origin(str(o))]
     else:
         parsed = []
 
     env_extra = os.getenv("EXTRA_CORS_ORIGINS", "")
     if env_extra:
         parsed.extend(
-            _normalize_origin(origin) for origin in env_extra.split(",") if _normalize_origin(origin)
+            _normalize_origin(o) for o in env_extra.split(",") if _normalize_origin(o)
         )
 
     merged: list[str] = []
     for origin in [*parsed, *(_normalize_origin(d) for d in defaults)]:
-        if origin not in merged:
+        if origin and origin not in merged:
             merged.append(origin)
     return merged
 
@@ -69,6 +72,7 @@ def _seed_admin_and_schema() -> None:
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    print("ALLOWED_CORS_ORIGINS:", ALLOWED_ORIGINS)
     _seed_admin_and_schema()
     yield
 
