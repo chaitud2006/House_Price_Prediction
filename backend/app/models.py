@@ -16,6 +16,8 @@ class User(Base):
     password_hash = Column(String(255), nullable=False)
     role = Column(String(32), default="user", nullable=False)
     is_active = Column(Boolean, default=True, nullable=False)
+    totp_secret = Column(String(128), nullable=True)
+    is_2fa_enabled = Column(Boolean, default=False, nullable=False)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
 
     predictions = relationship(

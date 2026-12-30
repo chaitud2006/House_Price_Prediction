@@ -63,6 +63,10 @@ export async function loginUser(credentialsOrEmail, passwordArg) {
     isForm: true,
   });
 
+  if (data?.requires_2fa && data?.challenge_token) {
+    return data;
+  }
+
   if (!data?.access_token) {
     throw new Error("This user does not exist. Please create an account first.");
   }
@@ -94,10 +98,45 @@ export async function loginWithGoogle(credential) {
     method: "POST",
     body: { credential },
   });
+  if (data?.requires_2fa && data?.challenge_token) {
+    return data;
+  }
   if (data.access_token) {
     setToken(data.access_token);
   }
   return data;
+}
+
+export async function verifyTwoFactorLogin({ challenge_token, code }) {
+  const data = await apiRequest("/auth/2fa/verify", {
+    method: "POST",
+    body: { challenge_token, code },
+  });
+  if (data.access_token) {
+    setToken(data.access_token);
+  }
+  return data;
+}
+
+export function setupTwoFactor() {
+  return apiRequest("/auth/2fa/setup", { method: "POST" });
+}
+
+export function enableTwoFactor(code) {
+  return apiRequest("/auth/2fa/enable", {
+    method: "POST",
+    body: { code },
+  });
+}
+
+export function disableTwoFactor({ password = "", code = "" }) {
+  return apiRequest("/auth/2fa/disable", {
+    method: "POST",
+    body: {
+      password: password || null,
+      code: code || null,
+    },
+  });
 }
 
 export function fetchMe() {

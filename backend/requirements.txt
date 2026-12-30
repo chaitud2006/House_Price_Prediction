@@ -40,3 +40,5 @@ uvicorn==0.58.0
 xgboost==3.5.0
 email-validator==2.4.0
 dnspython==2.9.2
+google-auth>=2.35.0
+pyotp>=2.9.0

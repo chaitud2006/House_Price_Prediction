@@ -3,6 +3,7 @@ import secrets
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
+import pyotp
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from jose import JWTError, jwt
@@ -16,7 +17,9 @@ from app.models import User
 SECRET_KEY = os.getenv("JWT_SECRET_KEY", "change-me-in-production-hpi-secret")
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "1440"))
+TWO_FA_CHALLENGE_MINUTES = int(os.getenv("TWO_FA_CHALLENGE_MINUTES", "5"))
 GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "")
+TOTP_ISSUER = os.getenv("TOTP_ISSUER", "House Price Intelligence")
 EXPOSE_DEV_RESET_CODE = os.getenv("EXPOSE_DEV_RESET_CODE", "true").lower() == "true"
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
@@ -57,6 +60,23 @@ def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -
     return jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
 
 
+def create_2fa_challenge_token(user: User) -> str:
+    return create_access_token(
+        {"sub": str(user.id), "role": user.role, "purpose": "2fa_challenge"},
+        expires_delta=timedelta(minutes=TWO_FA_CHALLENGE_MINUTES),
+    )
+
+
+def _verify_totp(secret: Optional[str], code: str) -> bool:
+    if not secret:
+        return False
+    cleaned = "".join(ch for ch in (code or "") if ch.isdigit())
+    if len(cleaned) != 6:
+        return False
+    totp = pyotp.TOTP(secret)
+    return bool(totp.verify(cleaned, valid_window=1))
+
+
 def get_current_user(
     token: str = Depends(oauth2_scheme),
     db: Session = Depends(get_db),
@@ -68,6 +88,8 @@ def get_current_user(
     )
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        if payload.get("purpose") == "2fa_challenge":
+            raise credentials_exception
         sub = payload.get("sub")
         if not sub:
             raise credentials_exception
@@ -121,6 +143,20 @@ class GoogleAuthRequest(BaseModel):
     credential: str
 
 
+class TwoFactorCodeRequest(BaseModel):
+    code: str
+
+
+class TwoFactorDisableRequest(BaseModel):
+    password: Optional[str] = None
+    code: Optional[str] = None
+
+
+class TwoFactorLoginVerifyRequest(BaseModel):
+    challenge_token: str
+    code: str
+
+
 class UserOut(BaseModel):
     id: int
     name: str
@@ -128,6 +164,7 @@ class UserOut(BaseModel):
     phone: Optional[str] = None
     role: str
     is_active: bool = True
+    is_2fa_enabled: bool = False
 
     class Config:
         from_attributes = True
@@ -199,8 +236,100 @@ def login_user(
             detail="Full name does not match this account.",
         )
 
+    if getattr(user, "is_2fa_enabled", False) and getattr(user, "totp_secret", None):
+        return {
+            "requires_2fa": True,
+            "challenge_token": create_2fa_challenge_token(user),
+            "token_type": "bearer",
+            "role": user.role,
+        }
+
+    token = create_access_token({"sub": str(user.id), "role": user.role})
+    return {"access_token": token, "token_type": "bearer", "role": user.role, "requires_2fa": False}
+
+
+@router.post("/2fa/verify")
+def verify_login_2fa(payload: TwoFactorLoginVerifyRequest, db: Session = Depends(get_db)):
+    try:
+        claims = jwt.decode(payload.challenge_token, SECRET_KEY, algorithms=[ALGORITHM])
+        if claims.get("purpose") != "2fa_challenge":
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid 2FA challenge.")
+        sub = claims.get("sub")
+        if not sub:
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid 2FA challenge.")
+    except JWTError:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="2FA challenge expired or invalid.")
+
+    user = db.query(User).filter(User.id == int(sub)).first() if str(sub).isdigit() else None
+    if not user or getattr(user, "is_active", True) is False:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User account unavailable.")
+
+    if not _verify_totp(getattr(user, "totp_secret", None), payload.code):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid 2FA code.")
+
     token = create_access_token({"sub": str(user.id), "role": user.role})
     return {"access_token": token, "token_type": "bearer", "role": user.role}
+
+
+@router.post("/2fa/setup")
+def setup_2fa(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    secret = pyotp.random_base32()
+    current_user.totp_secret = secret
+    db.commit()
+    db.refresh(current_user)
+
+    otpauth_uri = pyotp.TOTP(secret).provisioning_uri(
+        name=current_user.email,
+        issuer_name=TOTP_ISSUER,
+    )
+    return {
+        "secret": secret,
+        "otpauth_uri": otpauth_uri,
+        "is_2fa_enabled": bool(getattr(current_user, "is_2fa_enabled", False)),
+    }
+
+
+@router.post("/2fa/enable")
+def enable_2fa(
+    payload: TwoFactorCodeRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    secret = getattr(current_user, "totp_secret", None)
+    if not secret:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Run 2FA setup first.")
+    if not _verify_totp(secret, payload.code):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid 6-digit code.")
+
+    current_user.is_2fa_enabled = True
+    db.commit()
+    db.refresh(current_user)
+    return {"message": "Two-factor authentication enabled.", "is_2fa_enabled": True}
+
+
+@router.post("/2fa/disable")
+def disable_2fa(
+    payload: TwoFactorDisableRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    verified = False
+    if payload.password and verify_password(payload.password, _get_password_hash(current_user)):
+        verified = True
+    if payload.code and _verify_totp(getattr(current_user, "totp_secret", None), payload.code):
+        verified = True
+
+    if not verified:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Provide your current password or a valid 6-digit 2FA code to disable 2FA.",
+        )
+
+    current_user.is_2fa_enabled = False
+    current_user.totp_secret = None
+    db.commit()
+    db.refresh(current_user)
+    return {"message": "Two-factor authentication disabled.", "is_2fa_enabled": False}
 
 
 @router.get("/me", response_model=UserOut)
@@ -334,5 +463,13 @@ def google_sign_in(payload: GoogleAuthRequest, db: Session = Depends(get_db)):
             detail="This account is deactivated. Contact an administrator.",
         )
 
+    if getattr(user, "is_2fa_enabled", False) and getattr(user, "totp_secret", None):
+        return {
+            "requires_2fa": True,
+            "challenge_token": create_2fa_challenge_token(user),
+            "token_type": "bearer",
+            "role": user.role,
+        }
+
     token = create_access_token({"sub": str(user.id), "role": user.role})
-    return {"access_token": token, "token_type": "bearer", "role": user.role}
+    return {"access_token": token, "token_type": "bearer", "role": user.role, "requires_2fa": False}

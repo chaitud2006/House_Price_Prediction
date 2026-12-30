@@ -40,7 +40,7 @@ def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -
 
 
 def ensure_auth_columns() -> None:
-    """Safely ensures `phone` and `is_active` exist on an existing `users` table."""
+    """Safely ensures auth and 2FA columns exist on an existing `users` table."""
     try:
         with engine.begin() as conn:
             dialect = conn.dialect.name
@@ -52,6 +52,12 @@ def ensure_auth_columns() -> None:
                     conn.execute(
                         text("ALTER TABLE users ADD COLUMN is_active BOOLEAN NOT NULL DEFAULT 1")
                     )
+                if cols and "totp_secret" not in cols:
+                    conn.execute(text("ALTER TABLE users ADD COLUMN totp_secret VARCHAR(128)"))
+                if cols and "is_2fa_enabled" not in cols:
+                    conn.execute(
+                        text("ALTER TABLE users ADD COLUMN is_2fa_enabled BOOLEAN NOT NULL DEFAULT 0")
+                    )
             elif dialect in ("postgresql", "mysql"):
                 conn.execute(
                     text("ALTER TABLE users ADD COLUMN IF NOT EXISTS phone VARCHAR(64)")
@@ -59,6 +65,14 @@ def ensure_auth_columns() -> None:
                 conn.execute(
                     text(
                         "ALTER TABLE users ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT TRUE"
+                    )
+                )
+                conn.execute(
+                    text("ALTER TABLE users ADD COLUMN IF NOT EXISTS totp_secret VARCHAR(128)")
+                )
+                conn.execute(
+                    text(
+                        "ALTER TABLE users ADD COLUMN IF NOT EXISTS is_2fa_enabled BOOLEAN NOT NULL DEFAULT FALSE"
                     )
                 )
     except Exception:
