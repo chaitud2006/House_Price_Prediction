@@ -12,6 +12,10 @@ from app.models import User
 from app.routes import admin, auth, feedback, predict
 
 
+def _normalize_origin(origin: str) -> str:
+    return origin.strip().rstrip("/")
+
+
 def _resolve_cors_origins() -> list[str]:
     defaults = [
         "http://localhost:5173",
@@ -19,18 +23,20 @@ def _resolve_cors_origins() -> list[str]:
     ]
     raw = CORS_ORIGINS
     if isinstance(raw, str):
-        parsed = [origin.strip() for origin in raw.split(",") if origin.strip()]
+        parsed = [_normalize_origin(origin) for origin in raw.split(",") if _normalize_origin(origin)]
     elif isinstance(raw, (list, tuple, set)):
-        parsed = [str(origin).strip() for origin in raw if str(origin).strip()]
+        parsed = [_normalize_origin(str(origin)) for origin in raw if _normalize_origin(str(origin))]
     else:
         parsed = []
 
     env_extra = os.getenv("EXTRA_CORS_ORIGINS", "")
     if env_extra:
-        parsed.extend(origin.strip() for origin in env_extra.split(",") if origin.strip())
+        parsed.extend(
+            _normalize_origin(origin) for origin in env_extra.split(",") if _normalize_origin(origin)
+        )
 
     merged: list[str] = []
-    for origin in [*parsed, *defaults]:
+    for origin in [*parsed, *(_normalize_origin(d) for d in defaults)]:
         if origin not in merged:
             merged.append(origin)
     return merged
@@ -84,9 +90,9 @@ app.add_middleware(
 
 @app.exception_handler(Exception)
 async def unhandled_exception_handler(request: Request, exc: Exception):
-    origin = request.headers.get("origin", "")
+    origin = _normalize_origin(request.headers.get("origin", ""))
     headers = {}
-    if origin in ALLOWED_ORIGINS:
+    if origin and origin in ALLOWED_ORIGINS:
         headers["Access-Control-Allow-Origin"] = origin
         headers["Access-Control-Allow-Credentials"] = "true"
     return JSONResponse(
